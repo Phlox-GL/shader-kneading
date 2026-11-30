@@ -500,7 +500,7 @@
                       decode-map-as data $ Map Tag schema/WidgetValue
                   _ $ raise |Unknown-operation
           :examples $ []
-          :schema $ quote $ Fn Input (-> Unit) (:generics Input) (:features :state)
+          :schema $ quote $ Fn Input (-> Unit) (:generics Input) (:features :state) (:open :decode)
         'main! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn main! () (; js/console.log PIXI)
             if dev? $ load-console-formatter!
@@ -620,7 +620,7 @@
                 _ unexpected $ raise |Unexpected-HyperState
               decode-map-as data 'app.schema/HyperState
           :examples $ []
-          :schema $ quote $ Fn Input (-> HyperState) (:generics Input)
+          :schema $ quote $ Fn Input (-> HyperState) (:generics Input) (:open :decode)
         'normalize-KaleidoState $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn normalize-KaleidoState (data)
             if (struct? data)
@@ -628,7 +628,7 @@
                 _ unexpected $ raise |Unexpected-KaleidoState
               decode-map-as data 'app.schema/KaleidoState
           :examples $ []
-          :schema $ quote $ Fn Input (-> KaleidoState) (:generics Input)
+          :schema $ quote $ Fn Input (-> KaleidoState) (:generics Input) (:open :decode)
         'normalize-NState $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn normalize-NState (data)
             if (struct? data)
@@ -636,7 +636,7 @@
                 _ unexpected $ raise |Unexpected-NState
               decode-map-as data 'app.schema/NState
           :examples $ []
-          :schema $ quote $ Fn Input (-> NState) (:generics Input)
+          :schema $ quote $ Fn Input (-> NState) (:generics Input) (:open :decode)
         'normalize-TimeState $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn normalize-TimeState (data)
             if (struct? data)
@@ -644,7 +644,7 @@
                 _ unexpected $ raise |Unexpected-TimeState
               decode-map-as data 'app.schema/TimeState
           :examples $ []
-          :schema $ quote $ Fn Input (-> TimeState) (:generics Input)
+          :schema $ quote $ Fn Input (-> TimeState) (:generics Input) (:open :decode)
         'normalize-WindState $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn normalize-WindState (data)
             if (struct? data)
@@ -652,7 +652,7 @@
                 _ unexpected $ raise |Unexpected-WindState
               decode-map-as data 'app.schema/WindState
           :examples $ []
-          :schema $ quote $ Fn Input (-> WindState) (:generics Input)
+          :schema $ quote $ Fn Input (-> WindState) (:generics Input) (:open :decode)
         'store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def store
             Store :tab :kaleidoscope :states $ {}
