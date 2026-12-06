@@ -201,7 +201,7 @@
                   :draw-mode :triangles
                   :uniforms $ js-object
                     :scale $ :scale state
-                    :shift $ js-array & shift
+                    :shift $ calcit.js/js-array & shift
                 comp-drag-point (>> states :shift)
                   {} (:position shift) (:unit 0.01) (:radius 6)
                     :fill $ hslx 200 100 60
@@ -314,7 +314,7 @@
                   :draw-mode :triangles
                   :uniforms $ js-object
                     :n $ :n state
-                    :shift $ js-array
+                    :shift $ calcit.js/js-array
                       * 0.01 $ .unwrap $ nth shift 0
                       * 0.01 $ .unwrap $ nth shift 1
                     :colorTexture $ imageTexture
@@ -503,7 +503,7 @@
           :schema $ quote $ Fn Input (-> Unit) (:generics Input) (:features :state) (:open :decode)
         'main! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn main! () (; js/console.log PIXI)
-            if dev? $ load-console-formatter!
+            if dev? $ calcit.js/load-console-formatter!
             initializeImageInput
               = |input $ .unwrap-or (get-env |image) |builtin
               fn () $ render-app!
