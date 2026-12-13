@@ -13,7 +13,7 @@
         %{} 'CodeEntry (:doc |)
           :code $ quote $ defn comp-bending (states)
             let
-                state $ schema/normalize-NState $ .unwrap-or (get states :data) (schema/NState :n 1)
+                state $ schema/normalize-NState $ get states :data
               mesh $ {}
                 :position $ [] 100 100
                 :geometry $ {}
@@ -27,9 +27,11 @@
                   :vertex-source $ inline-shader |bending.vert
                   :fragment-source $ inline-shader |bending.frag
                 :draw-mode :triangles
-                :uniforms $ js-object $ :n (:n state)
+                :uniforms $ js-cast
+                  js-object $ :n $ :n state
+                  quote phlox.schema/PhloxHostObject
           :examples $ []
-          :schema $ quote $ Fn (Map schema/CoordKey schema/ControlBranchField) (-> phlox.schema/PhloxElement) (:features :js-ffi)
+          :schema $ quote $ Fn (Map phlox.schema/PhloxChildKey phlox.schema/PhloxPropValue) (-> phlox.schema/PhloxElement) (:features :js-ffi)
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.comp.bending
           :require
@@ -45,15 +47,15 @@
                 tab $ :tab store
               container ({})
                 match tab
-                  :moon $ comp-moon-demo $ decode-map-as (>> states :moon) (Map app.schema/CoordKey app.schema/ControlBranchField)
-                  :fake-3d $ comp-fake-3d $ decode-map-as (>> states :fake-3d) (Map app.schema/CoordKey app.schema/ControlBranchField)
-                  :isohypse $ comp-isohypse $ decode-map-as (>> states :isohypse) (Map app.schema/CoordKey app.schema/ControlBranchField)
-                  :star-trail $ comp-star-trail $ decode-map-as (>> states :star-trail) (Map app.schema/CoordKey app.schema/ControlBranchField)
+                  :moon $ comp-moon-demo $ >> states :moon
+                  :fake-3d $ comp-fake-3d $ >> states :fake-3d
+                  :isohypse $ comp-isohypse $ >> states :isohypse
+                  :star-trail $ comp-star-trail $ >> states :star-trail
                   :star-link $ comp-star-link
-                  :wind-ring $ comp-wind-ring $ decode-map-as (>> states :wind-ring) (Map app.schema/CoordKey app.schema/ControlBranchField)
-                  :bending $ comp-bending $ decode-map-as (>> states :bending) (Map app.schema/CoordKey app.schema/ControlBranchField)
-                  :kaleidoscope $ comp-kaleidoscope $ decode-map-as (>> states :kaleidoscope) (Map app.schema/CoordKey app.schema/ControlBranchField)
-                  :hyper-grid $ comp-hyper-grid $ decode-map-as (>> states :hyper-grid) (Map app.schema/CoordKey app.schema/ControlBranchField)
+                  :wind-ring $ comp-wind-ring $ >> states :wind-ring
+                  :bending $ comp-bending $ >> states :bending
+                  :kaleidoscope $ comp-kaleidoscope $ >> states :kaleidoscope
+                  :hyper-grid $ comp-hyper-grid $ >> states :hyper-grid
                   _ $ text $ {}
                     :text $ str "|Unknown tab " tab
                     :position $ [] 1 1
@@ -63,14 +65,9 @@
                   [] ([] :moon |Moon) ([] :fake-3d "|Fake 3d") ([] :isohypse |Isohypse) ([] :star-link "|Star Link") ([] :star-trail "|Star Trail") ([] :wind-ring "|Wind Ring") ([] :bending |Bending) ([] :kaleidoscope |Kaleidoscope) ([] :hyper-grid "|Hyper Lens")
                   , tab
                     {} $ :position $ [] -448 -300
-                    fn (t d!)
-                      hint-fn $ Fn Tag
-                        Fn app.schema/NavigationOp $ -> Unit
-                        -> Unit
-                      d! $ app.schema/NavigationOp :tab t
-                      , &unit
+                    fn (t d!) (d! :tab t) &unit
           :examples $ []
-          :schema $ quote $ Fn app.schema/Store (-> phlox.schema/PhloxElement)
+          :schema $ quote $ Fn app.schema/Store (-> phlox.schema/PhloxElement) (:features :io :js-ffi :state)
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.comp.container
           :require
@@ -88,7 +85,7 @@
         'comp-fake-3d $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn comp-fake-3d (states)
             let
-                state $ schema/normalize-NState $ .unwrap-or (get states :data) (schema/NState :n 1)
+                state $ schema/normalize-NState $ get states :data
               mesh $ {}
                 :position $ [] 0 0
                 :geometry $ {}
@@ -102,9 +99,11 @@
                 :shader $ {}
                   :vertex-source $ inline-shader |fake-3d.vert
                   :fragment-source $ inline-shader |fake-3d.frag
-                :uniforms $ js-object $ :n (:n state)
+                :uniforms $ js-cast
+                  js-object $ :n $ :n state
+                  quote phlox.schema/PhloxHostObject
           :examples $ []
-          :schema $ quote $ Fn (Map schema/CoordKey schema/ControlBranchField) (-> phlox.schema/PhloxElement) (:features :js-ffi)
+          :schema $ quote $ Fn (Map phlox.schema/PhloxChildKey phlox.schema/PhloxPropValue) (-> phlox.schema/PhloxElement) (:features :js-ffi)
         'move-x $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn move-x (point)
             -> point
@@ -179,11 +178,8 @@
         %{} 'CodeEntry (:doc |)
           :code $ quote $ defn comp-hyper-grid (states)
             let
-                cursor $ decode-map-as
-                  .unwrap $ get states :cursor
-                  List app.schema/CoordKey
-                state $ schema/normalize-HyperState $ .unwrap-or (get states :data)
-                  schema/HyperState :scale 1 :shift $ [] 100 0
+                cursor $ phlox.util/prop-cursor states
+                state $ schema/normalize-HyperState $ get states :data
                 shift $ :shift state
               group ({})
                 mesh $ {}
@@ -199,28 +195,35 @@
                     :vertex-source $ inline-shader |hyper-grid.vert
                     :fragment-source $ inline-shader |hyper-grid.frag
                   :draw-mode :triangles
-                  :uniforms $ js-object
-                    :scale $ :scale state
-                    :shift $ calcit.js/js-array & shift
+                  :uniforms $ js-cast
+                    js-object
+                      :scale $ :scale state
+                      :shift $ calcit.js/js-array & shift
+                    , 'phlox.schema/PhloxHostObject
                 comp-drag-point (>> states :shift)
                   {} (:position shift) (:unit 0.01) (:radius 6)
                     :fill $ hslx 200 100 60
                     ; :color $ hslx 0 90 100
                     :alpha 1
                     :hide-text? true
-                    :on-change $ fn (position d!)
-                      d! $ app.schema/DrawingOp :set-drawing cursor $ assoc state :shift
-                        decode-map-as position $ List Number
+                    :on-change $ phlox.core/on-fn $ fn (position d!)
+                      match (phlox.util/val->numbers position)
+                        (:some pts)
+                          d! cursor $ schema/drawing-state->map $ assoc state :shift pts
+                        (:none) &unit
                 comp-slider (>> states :scale)
                   {} (:title |scale) (:unit 0.01) (:min 0.5) (:max 4)
                     :position $ [] 160 -360
                     :fill $ hslx 50 90 70
                     :color $ hslx 200 90 30
                     :value $ :scale state
-                    :on-change $ fn (value d!)
-                      d! $ app.schema/DrawingOp :set-drawing cursor $ assoc state :scale (decode-map-as value 'Number)
+                    :on-change $ phlox.core/on-fn $ fn (value d!)
+                      match (phlox.util/val->number value)
+                        (:some v)
+                          d! cursor $ schema/drawing-state->map $ assoc state :scale v
+                        (:none) &unit
           :examples $ []
-          :schema $ quote $ Fn (Map schema/CoordKey schema/ControlBranchField) (-> phlox.schema/PhloxElement) (:features :js-ffi)
+          :schema $ quote $ Fn (Map phlox.schema/PhloxChildKey phlox.schema/PhloxPropValue) (-> phlox.schema/PhloxElement) (:features :io :js-ffi :state)
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.comp.hyper-grid
           :require
@@ -234,7 +237,7 @@
         'comp-isohypse $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn comp-isohypse (states)
             let
-                state $ schema/normalize-NState $ .unwrap-or (get states :data) (schema/NState :n 1)
+                state $ schema/normalize-NState $ get states :data
               mesh $ {}
                 :position $ [] 100 100
                 :geometry $ {}
@@ -248,16 +251,16 @@
                   :vertex-source $ inline-shader |isohypse.vert
                   :fragment-source $ inline-shader |isohypse.frag
                 :draw-mode :triangles
-                :uniforms $ js-object $ :n (:n state)
+                :uniforms $ js-cast
+                  js-object $ :n $ :n state
+                  quote phlox.schema/PhloxHostObject
           :examples $ []
-          :schema $ quote $ Fn (Map schema/CoordKey schema/ControlBranchField) (-> phlox.schema/PhloxElement) (:features :js-ffi)
+          :schema $ quote $ Fn (Map phlox.schema/PhloxChildKey phlox.schema/PhloxPropValue) (-> phlox.schema/PhloxElement) (:features :js-ffi)
         'comp-wind-ring $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn comp-wind-ring (states)
             let
-                cursor $ decode-map-as
-                  .unwrap $ get states :cursor
-                  List app.schema/CoordKey
-                state $ schema/normalize-WindState $ .unwrap-or (get states :data) (schema/WindState :n 1 :t 0)
+                cursor $ phlox.util/prop-cursor states
+                state $ schema/normalize-WindState $ get states :data
               mesh $ {}
                 :position $ [] 100 100
                 :geometry $ {}
@@ -271,16 +274,17 @@
                   :vertex-source $ inline-shader |wind-ring.vert
                   :fragment-source $ inline-shader |wind-ring.frag
                 :draw-mode :triangles
-                :uniforms $ js-object $ :uTime
-                  /
+                :uniforms $ js-cast
+                  js-object $ :uTime $ /
                     decode-map-as (js/performance.now) 'Number
                     , 1000
+                  , 'phlox.schema/PhloxHostObject
                 :on $ {} $ :pointermove
-                  fn (e d!)
-                    d! $ app.schema/DrawingOp :set-drawing cursor $ assoc state :t
+                  phlox.core/on-fn $ fn (e d!)
+                    d! cursor $ schema/drawing-state->map $ assoc state :t
                       inc $ :t state
           :examples $ []
-          :schema $ quote $ Fn (Map schema/CoordKey schema/ControlBranchField) (-> phlox.schema/PhloxElement) (:features :js-ffi)
+          :schema $ quote $ Fn (Map phlox.schema/PhloxChildKey phlox.schema/PhloxPropValue) (-> phlox.schema/PhloxElement) (:features :io :js-ffi :state)
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.comp.isohypse
           :require
@@ -292,11 +296,8 @@
         %{} 'CodeEntry (:doc |)
           :code $ quote $ defn comp-kaleidoscope (states)
             let
-                cursor $ decode-map-as
-                  .unwrap $ get states :cursor
-                  List app.schema/CoordKey
-                state $ schema/normalize-KaleidoState $ .unwrap-or (get states :data)
-                  schema/KaleidoState :n 1 :shift ([] 0 0) :scale 1 :parts 1.99 :radius 0.8
+                cursor $ phlox.util/prop-cursor states
+                state $ schema/normalize-KaleidoState $ get states :data
                 shift $ :shift state
               group ({})
                 mesh $ {}
@@ -312,51 +313,64 @@
                     :vertex-source $ inline-shader |kaleidoscope.vert
                     :fragment-source $ inline-shader |kaleidoscope.frag
                   :draw-mode :triangles
-                  :uniforms $ js-object
-                    :n $ :n state
-                    :shift $ calcit.js/js-array
-                      * 0.01 $ .unwrap $ nth shift 0
-                      * 0.01 $ .unwrap $ nth shift 1
-                    :colorTexture $ imageTexture
-                    ; :color2Texture $ imageTexture
-                    :scale $ :scale state
-                    :parts $ :parts state
-                    :radius $ :radius state
+                  :uniforms $ js-cast
+                    js-object
+                      :n $ :n state
+                      :shift $ calcit.js/js-array
+                        * 0.01 $ .unwrap $ nth shift 0
+                        * 0.01 $ .unwrap $ nth shift 1
+                      :colorTexture $
+                        js-cast imageTexture $ Fn $ -> (JsNullish JsObject)
+                      :scale $ :scale state
+                      :parts $ :parts state
+                      :radius $ :radius state
+                    , 'phlox.schema/PhloxHostObject
                 comp-drag-point (>> states :p3)
                   {} (:position shift) (:unit 1.0) (:radius 6)
                     :fill $ hslx 0 90 100
                     ; :color $ hslx 0 90 100
                     :alpha 1
                     :hide-text? true
-                    :on-change $ fn (position d!)
-                      d! $ app.schema/DrawingOp :set-drawing cursor $ assoc state :shift
-                        decode-map-as position $ List Number
+                    :on-change $ phlox.core/on-fn $ fn (position d!)
+                      match (phlox.util/val->numbers position)
+                        (:some pts)
+                          d! cursor $ schema/drawing-state->map $ assoc state :shift pts
+                        (:none) &unit
                 comp-slider (>> states :scale)
                   {} (:title |scale) (:unit 0.01) (:min 0.001) (:max 2.0)
                     :position $ [] 20 -360
                     :fill $ hslx 50 90 70
                     :color $ hslx 200 90 30
                     :value $ :scale state
-                    :on-change $ fn (value d!)
-                      d! $ app.schema/DrawingOp :set-drawing cursor $ assoc state :scale (decode-map-as value 'Number)
+                    :on-change $ phlox.core/on-fn $ fn (value d!)
+                      match (phlox.util/val->number value)
+                        (:some v)
+                          d! cursor $ schema/drawing-state->map $ assoc state :scale v
+                        (:none) &unit
                 comp-slider (>> states :parts)
                   {} (:title |parts) (:unit 0.01) (:min 1.99) (:max 12)
                     :position $ [] 160 -360
                     :fill $ hslx 50 90 70
                     :color $ hslx 200 90 30
                     :value $ :parts state
-                    :on-change $ fn (value d!)
-                      d! $ app.schema/DrawingOp :set-drawing cursor $ assoc state :parts (decode-map-as value 'Number)
+                    :on-change $ phlox.core/on-fn $ fn (value d!)
+                      match (phlox.util/val->number value)
+                        (:some v)
+                          d! cursor $ schema/drawing-state->map $ assoc state :parts v
+                        (:none) &unit
                 comp-slider (>> states :radius)
                   {} (:title |radius) (:unit 0.01) (:min 0.1) (:max 0.9)
                     :position $ [] 300 -360
                     :fill $ hslx 50 90 70
                     :color $ hslx 200 90 30
                     :value $ :radius state
-                    :on-change $ fn (value d!)
-                      d! $ app.schema/DrawingOp :set-drawing cursor $ assoc state :radius (decode-map-as value 'Number)
+                    :on-change $ phlox.core/on-fn $ fn (value d!)
+                      match (phlox.util/val->number value)
+                        (:some v)
+                          d! cursor $ schema/drawing-state->map $ assoc state :radius v
+                        (:none) &unit
           :examples $ []
-          :schema $ quote $ Fn (Map schema/CoordKey schema/ControlBranchField) (-> phlox.schema/PhloxElement) (:features :js-ffi)
+          :schema $ quote $ Fn (Map phlox.schema/PhloxChildKey phlox.schema/PhloxPropValue) (-> phlox.schema/PhloxElement) (:features :io :js-ffi :state)
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.comp.kaleidoscope
           :require
@@ -371,7 +385,7 @@
         %{} 'CodeEntry (:doc |)
           :code $ quote $ defn comp-moon-demo (states)
             let
-                state $ schema/normalize-NState $ .unwrap-or (get states :data) (schema/NState :n 1)
+                state $ schema/normalize-NState $ get states :data
               mesh $ {}
                 :position $ [] 100 100
                 :geometry $ {}
@@ -385,9 +399,11 @@
                   :vertex-source $ inline-shader |moon.vert
                   :fragment-source $ inline-shader |moon.frag
                 :draw-mode :triangles
-                :uniforms $ js-object $ :n (:n state)
+                :uniforms $ js-cast
+                  js-object $ :n $ :n state
+                  quote phlox.schema/PhloxHostObject
           :examples $ []
-          :schema $ quote $ Fn (Map schema/CoordKey schema/ControlBranchField) (-> phlox.schema/PhloxElement) (:features :js-ffi)
+          :schema $ quote $ Fn (Map phlox.schema/PhloxChildKey phlox.schema/PhloxPropValue) (-> phlox.schema/PhloxElement) (:features :js-ffi)
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.comp.moon-demo
           :require
@@ -411,16 +427,14 @@
                 :vertex-source $ inline-shader |star-link.vert
                 :fragment-source $ inline-shader |star-link.frag
               :draw-mode :triangles
-              :uniforms $ js-object
+              :uniforms $ js-cast (js-object) (quote phlox.schema/PhloxHostObject)
           :examples $ []
           :schema $ quote $ Fn (-> phlox.schema/PhloxElement) (:features :js-ffi)
         'comp-star-trail $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn comp-star-trail (states)
             let
-                cursor $ decode-map-as
-                  .unwrap $ get states :cursor
-                  List app.schema/CoordKey
-                state $ schema/normalize-TimeState $ .unwrap-or (get states :data) (schema/TimeState :t 0)
+                cursor $ phlox.util/prop-cursor states
+                state $ schema/normalize-TimeState $ get states :data
               mesh $ {}
                 :position $ [] 100 100
                 :geometry $ {}
@@ -434,16 +448,17 @@
                   :vertex-source $ inline-shader |star-trail.vert
                   :fragment-source $ inline-shader |star-trail.frag
                 :draw-mode :triangles
-                :uniforms $ js-object $ :uTime
-                  /
+                :uniforms $ js-cast
+                  js-object $ :uTime $ /
                     decode-map-as (js/performance.now) 'Number
                     , 1000
+                  , 'phlox.schema/PhloxHostObject
                 :on $ {} $ :pointermove
-                  fn (e d!)
-                    d! $ app.schema/DrawingOp :set-drawing cursor $ assoc state :t
+                  phlox.core/on-fn $ fn (e d!)
+                    d! cursor $ schema/drawing-state->map $ assoc state :t
                       inc $ :t state
           :examples $ []
-          :schema $ quote $ Fn (Map schema/CoordKey schema/ControlBranchField) (-> phlox.schema/PhloxElement) (:features :js-ffi)
+          :schema $ quote $ Fn (Map phlox.schema/PhloxChildKey phlox.schema/PhloxPropValue) (-> phlox.schema/PhloxElement) (:features :io :js-ffi :state)
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.comp.star-trail
           :require
@@ -483,31 +498,42 @@
           :examples $ []
           :schema $ quote $ Fn schema/Op (-> Unit) (:features :state)
         'dispatch-phlox! $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn dispatch-phlox! (raw)
-            let
-                kind $ if (enum? raw) (enum-definition raw) None
-              cond
-                  = kind $ Some app.schema/NavigationOp
-                  dispatch! $ decode-map-as raw 'app.schema/NavigationOp
-                (= kind (Some app.schema/WidgetOp))
-                  dispatch! $ decode-map-as raw 'app.schema/WidgetOp
-                (= kind (Some app.schema/DrawingOp))
-                  dispatch! $ decode-map-as raw 'app.schema/DrawingOp
-                true $ match raw
-                  (:states cursor data)
-                    dispatch! $ schema/WidgetOp :states
-                      decode-map-as cursor $ List app.schema/CoordKey
-                      decode-map-as data $ Map Tag schema/WidgetValue
-                  _ $ raise |Unknown-operation
+          :code $ quote $ defn dispatch-phlox! (op)
+            match op
+              (:states cursor data-opt)
+                match data-opt
+                  (:some data)
+                    match (phlox.util/val->map data)
+                      (:some m)
+                        dispatch! $ schema/WidgetOp :states cursor m
+                      (:none) &unit
+                  (:none) &unit
+              (:op op-tag data-opt)
+                match op-tag
+                  :tab $ match data-opt
+                    (:some raw-tab)
+                      match (phlox.util/val->tag raw-tab)
+                        (:some tab)
+                          dispatch! $ schema/NavigationOp :tab tab
+                        (:none) (raise |Expected-tab-tag)
+                    (:none) (raise |Missing-tab-tag)
+                  _ $ raise $ str "|Unknown-operation: " op-tag
           :examples $ []
-          :schema $ quote $ Fn Input (-> Unit) (:generics Input) (:features :state) (:open :decode)
+          :schema $ quote $ Fn phlox.schema/PhloxOp (-> Unit) (:features :state)
         'main! $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn main! () (; js/console.log PIXI)
+          :code $ quote $ defn main! ()
             if dev? $ calcit.js/load-console-formatter!
-            initializeImageInput
-              = |input $ .unwrap-or (get-env |image) |builtin
-              fn () $ render-app!
-            whenFontsReady $ fn () $ render-app!
+            let
+                init-image! $ js-cast initializeImageInput $ Fn Bool
+                  Fn (-> Unit) (:features :io :js-ffi :state)
+                  -> Unit
+                on-fonts-ready! $ js-cast whenFontsReady $ Fn
+                  Fn (-> Unit) (:features :io :js-ffi :state)
+                  -> Unit
+              init-image!
+                = |input $ .unwrap-or (get-env |image) |builtin
+                fn () $ render-app!
+              on-fonts-ready! $ fn () $ render-app!
             add-watch! *store :change $ fn (store prev) (render-app!)
             when mobile? $ render-control!
             start-control-loop! 8 on-control-event
@@ -521,8 +547,12 @@
                 add-watch! *store :change $ fn (store prev) (render-app!)
                 render-app!
                 when mobile? $ replace-control-loop! 8 on-control-event
-                hud! |ok~ |Ok
-              hud! |error build-errors
+                let
+                    hud-ok! $ js-cast hud! $ Fn String String (-> Unit)
+                  hud-ok! |ok~ |Ok
+              let
+                  hud-err! $ js-cast hud! $ Fn String (JsNullish JsObject) (-> Unit)
+                hud-err! |error build-errors
             , &unit
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
@@ -545,21 +575,9 @@
             touch-control.core :refer $ render-control! start-control-loop! replace-control-loop!
     'app.schema $ %{} 'FileEntry
       :defs $ {}
-        'ControlBranchField $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defunion ControlBranchField Bool Number (List CoordKey) DrawingState NState (Map CoordKey ControlNode)
-          :examples $ []
-          :schema $ quote UnionDef
-        'ControlNode $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defunion ControlNode WidgetValue DrawingState NState (Map CoordKey ControlNode)
-          :examples $ []
-          :schema $ quote UnionDef
-        'CoordKey $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defunion CoordKey Tag String Number
-          :examples $ []
-          :schema $ quote UnionDef
         'DrawingOp $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defenum DrawingOp
-            :set-drawing (List app.schema/CoordKey) app.schema/DrawingState
+            :set-drawing (List phlox.schema/PhloxChildKey) app.schema/DrawingState
           :examples $ []
           :schema $ quote EnumDef
         'DrawingState $ %{} 'CodeEntry (:doc |)
@@ -593,7 +611,7 @@
           :schema $ quote UnionDef
         'Store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defstruct Store (:tab Tag)
-            :states $ Map Tag ControlNode
+            :states $ Map phlox.schema/PhloxChildKey phlox.schema/PhloxPropValue
           :examples $ []
           :schema $ quote StructDef
         'TimeState $ %{} 'CodeEntry (:doc |)
@@ -602,57 +620,113 @@
           :schema $ quote StructDef
         'WidgetOp $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defenum WidgetOp
-            :states (List app.schema/CoordKey) (Map Tag app.schema/WidgetValue)
+            :states (List phlox.schema/PhloxChildKey) (Map phlox.schema/PhloxChildKey phlox.schema/PhloxPropValue)
           :examples $ []
           :schema $ quote EnumDef
-        'WidgetValue $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defunion WidgetValue Bool Number (List Number)
-          :examples $ []
-          :schema $ quote UnionDef
         'WindState $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defstruct WindState (:n Number) (:t Number)
           :examples $ []
           :schema $ quote StructDef
+        'drawing-state->map $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn drawing-state->map (state)
+            match state
+              (HyperState s)
+                assert-type
+                  {}
+                    :scale $ :scale s
+                    :shift $ :shift s
+                  Map phlox.schema/PhloxChildKey phlox.schema/PhloxPropValue
+              (KaleidoState s)
+                assert-type
+                  {}
+                    :n $ :n s
+                    :shift $ :shift s
+                    :scale $ :scale s
+                    :parts $ :parts s
+                    :radius $ :radius s
+                  Map phlox.schema/PhloxChildKey phlox.schema/PhloxPropValue
+              (TimeState s)
+                assert-type
+                  {} $ :t $ :t s
+                  Map phlox.schema/PhloxChildKey phlox.schema/PhloxPropValue
+              (WindState s)
+                assert-type
+                  {}
+                    :n $ :n s
+                    :t $ :t s
+                  Map phlox.schema/PhloxChildKey phlox.schema/PhloxPropValue
+          :examples $ []
+          :schema $ quote $ Fn DrawingState
+            -> $ Map phlox.schema/PhloxChildKey phlox.schema/PhloxPropValue
         'normalize-HyperState $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn normalize-HyperState (data)
-            if (struct? data)
-              struct-match data (HyperState state state)
-                _ unexpected $ raise |Unexpected-HyperState
-              decode-map-as data 'app.schema/HyperState
+          :code $ quote $ defn normalize-HyperState (data-opt)
+            match data-opt
+              (:none)
+                HyperState :scale 1 :shift $ [] 100 0
+              (:some data)
+                match data
+                  (Map m)
+                    let
+                        scale $ phlox.util/prop-number-or m :scale 1
+                        shift $ phlox.util/prop-numbers-or m :shift $ [] 100 0
+                      HyperState :scale scale :shift shift
+                  _ $ raise |Unexpected-HyperState
           :examples $ []
-          :schema $ quote $ Fn Input (-> HyperState) (:generics Input) (:open :decode)
+          :schema $ quote $ Fn (Option phlox.schema/PhloxPropValue) (-> HyperState)
         'normalize-KaleidoState $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn normalize-KaleidoState (data)
-            if (struct? data)
-              struct-match data (KaleidoState state state)
-                _ unexpected $ raise |Unexpected-KaleidoState
-              decode-map-as data 'app.schema/KaleidoState
+          :code $ quote $ defn normalize-KaleidoState (data-opt)
+            match data-opt
+              (:none)
+                KaleidoState :n 1 :shift ([] 0 0) :scale 1 :parts 1.99 :radius 0.8
+              (:some data)
+                match data
+                  (Map m)
+                    let
+                        n $ phlox.util/prop-number-or m :n 1
+                        shift $ phlox.util/prop-numbers-or m :shift $ [] 0 0
+                        scale $ phlox.util/prop-number-or m :scale 1
+                        parts $ phlox.util/prop-number-or m :parts 1.99
+                        radius $ phlox.util/prop-number-or m :radius 0.8
+                      KaleidoState :n n :shift shift :scale scale :parts parts :radius radius
+                  _ $ raise |Unexpected-KaleidoState
           :examples $ []
-          :schema $ quote $ Fn Input (-> KaleidoState) (:generics Input) (:open :decode)
+          :schema $ quote $ Fn (Option phlox.schema/PhloxPropValue) (-> KaleidoState)
         'normalize-NState $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn normalize-NState (data)
-            if (struct? data)
-              struct-match data (NState state state)
-                _ unexpected $ raise |Unexpected-NState
-              decode-map-as data 'app.schema/NState
+          :code $ quote $ defn normalize-NState (data-opt)
+            match data-opt
+              (:none) (NState :n 1)
+              (:some data)
+                match data
+                  (Map m)
+                    NState :n $ phlox.util/prop-number-or m :n 1
+                  _ $ raise |Unexpected-NState
           :examples $ []
-          :schema $ quote $ Fn Input (-> NState) (:generics Input) (:open :decode)
+          :schema $ quote $ Fn (Option phlox.schema/PhloxPropValue) (-> NState)
         'normalize-TimeState $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn normalize-TimeState (data)
-            if (struct? data)
-              struct-match data (TimeState state state)
-                _ unexpected $ raise |Unexpected-TimeState
-              decode-map-as data 'app.schema/TimeState
+          :code $ quote $ defn normalize-TimeState (data-opt)
+            match data-opt
+              (:none) (TimeState :t 0)
+              (:some data)
+                match data
+                  (Map m)
+                    TimeState :t $ phlox.util/prop-number-or m :t 0
+                  _ $ raise |Unexpected-TimeState
           :examples $ []
-          :schema $ quote $ Fn Input (-> TimeState) (:generics Input) (:open :decode)
+          :schema $ quote $ Fn (Option phlox.schema/PhloxPropValue) (-> TimeState)
         'normalize-WindState $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defn normalize-WindState (data)
-            if (struct? data)
-              struct-match data (WindState state state)
-                _ unexpected $ raise |Unexpected-WindState
-              decode-map-as data 'app.schema/WindState
+          :code $ quote $ defn normalize-WindState (data-opt)
+            match data-opt
+              (:none) (WindState :n 1 :t 0)
+              (:some data)
+                match data
+                  (Map m)
+                    let
+                        n $ phlox.util/prop-number-or m :n 1
+                        t $ phlox.util/prop-number-or m :t 0
+                      WindState :n n :t t
+                  _ $ raise |Unexpected-WindState
           :examples $ []
-          :schema $ quote $ Fn Input (-> WindState) (:generics Input) (:open :decode)
+          :schema $ quote $ Fn (Option phlox.schema/PhloxPropValue) (-> WindState)
         'store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def store
             Store :tab :kaleidoscope :states $ {}
@@ -664,11 +738,9 @@
       :defs $ {}
         'update-widget $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn update-widget (store cursor state)
-            &struct:assoc store :states $ decode-map-as
-              assoc-in (:states store) (conj cursor :data) state
-              Map Tag app.schema/ControlNode
+            &struct:assoc store :states $ phlox.cursor/assoc-state-path (:states store) (conj cursor :data) state
           :examples $ []
-          :schema $ quote $ Fn app.schema/Store (List app.schema/CoordKey) app.schema/ControlNode (-> app.schema/Store)
+          :schema $ quote $ Fn app.schema/Store (List phlox.schema/PhloxChildKey) (Map phlox.schema/PhloxChildKey phlox.schema/PhloxPropValue) (-> app.schema/Store)
         'updater $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn updater (store op)
             match op
@@ -683,7 +755,7 @@
               (app.schema/DrawingOp drawing)
                 match drawing $
                   :set-drawing cursor state
-                  update-widget store cursor state
+                  update-widget store cursor $ app.schema/drawing-state->map state
           :examples $ []
           :schema $ quote $ Fn app.schema/Store app.schema/Op (-> app.schema/Store)
           :tests $ [] $ %{} 'TestEntry (:name |routes-tab-and-controls)
@@ -695,36 +767,24 @@
                 drawn $ updater changed $ app.schema/DrawingOp :set-drawing ([] :kaleidoscope) drawing
                 nested $ updater drawn $ app.schema/WidgetOp :states ([] :kaleidoscope :spin 0)
                   {} $ :dragging? true
-                render-branch $ decode-map-as
-                  phlox.core/>> (:states nested) :kaleidoscope
-                  Map app.schema/CoordKey app.schema/ControlBranchField
-                nested-branch $ decode-map-as
-                  .unwrap $ get (:states nested) :kaleidoscope
-                  Map app.schema/CoordKey app.schema/ControlNode
-                spin-branch $ decode-map-as
-                  .unwrap $ get nested-branch :spin
-                  Map app.schema/CoordKey app.schema/ControlNode
-                child-branch $ decode-map-as
-                  .unwrap $ get spin-branch 0
-                  Map app.schema/CoordKey app.schema/ControlNode
-                changed-branch $ decode-map-as
-                  .unwrap $ get (:states changed) :kaleidoscope
-                  Map app.schema/CoordKey app.schema/ControlNode
-                drawn-branch $ decode-map-as
-                  .unwrap $ get (:states drawn) :kaleidoscope
-                  Map app.schema/CoordKey app.schema/ControlNode
-              assert=
-                Some $ {} $ :scale 1.2
-                get changed-branch :data
+                render-branch $ phlox.core/>> (:states nested) :kaleidoscope
+                nested-branch $ .unwrap $ phlox.util/prop-map (:states nested) :kaleidoscope
+                spin-branch $ .unwrap $ phlox.util/prop-map nested-branch :spin
+                child-branch $ .unwrap $ phlox.util/prop-map spin-branch 0
+                changed-branch $ .unwrap $ phlox.util/prop-map (:states changed) :kaleidoscope
+                drawn-branch $ .unwrap $ phlox.util/prop-map (:states drawn) :kaleidoscope
+              assert= (Some 1.2)
+                phlox.util/prop-number
+                  .unwrap $ phlox.util/prop-map changed-branch :data
+                  , :scale
               assert= :hyper-grid $ :tab $ updater changed (app.schema/NavigationOp :tab :hyper-grid)
-              assert= (Some drawing) (get drawn-branch :data)
-              assert= (Some drawing) (get nested-branch :data)
-              assert=
-                Some $ {} $ :dragging? true
-                get child-branch :data
-              assert=
-                Some $ [] :kaleidoscope
-                get render-branch :cursor
-              assert= (Some drawing) (get render-branch :data)
+              assert= drawing $ app.schema/normalize-KaleidoState $ get drawn-branch :data
+              assert= drawing $ app.schema/normalize-KaleidoState $ get nested-branch :data
+              assert= (Some true)
+                phlox.util/prop-bool
+                  .unwrap $ phlox.util/prop-map child-branch :data
+                  , :dragging?
+              assert= ([] :kaleidoscope) (phlox.util/prop-cursor render-branch)
+              assert= drawing $ app.schema/normalize-KaleidoState $ get render-branch :data
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns app.updater
