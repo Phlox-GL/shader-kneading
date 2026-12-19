@@ -469,11 +469,12 @@
       :defs $ {}
         'inline-shader $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defmacro inline-shader (name)
-            read-file $ str |shaders/ name
+            let
+                p $ str |shaders/ name
+              quasiquote $ include-text ~p
           :examples $ []
           :schema $ quote $ Macro (Expr String)
             -> $ Expr String
-            :capabilities :fs-read
         'site $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def site
             {} (:dev-ui |http://localhost:8100/main.css) (:release-ui |http://cdn.tiye.me/favored-fonts/main.css)
@@ -494,9 +495,10 @@
         'dispatch! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn dispatch! (op)
             reset! *store $ updater @*store op
+            render-app!
             , &unit
           :examples $ []
-          :schema $ quote $ Fn schema/Op (-> Unit) (:features :state)
+          :schema $ quote $ Fn schema/Op (-> Unit) (:features :io :state)
         'dispatch-phlox! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn dispatch-phlox! (op)
             match op
@@ -519,7 +521,7 @@
                     (:none) (raise |Missing-tab-tag)
                   _ $ raise $ str "|Unknown-operation: " op-tag
           :examples $ []
-          :schema $ quote $ Fn phlox.schema/PhloxOp (-> Unit) (:features :state)
+          :schema $ quote $ Fn phlox.schema/PhloxOp (-> Unit) (:features :io :state)
         'main! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn main! ()
             if dev? $ calcit.js/load-console-formatter!
@@ -534,7 +536,6 @@
                 = |input $ .unwrap-or (get-env |image) |builtin
                 fn () $ render-app!
               on-fonts-ready! $ fn () $ render-app!
-            add-watch! *store :change $ fn (store prev) (render-app!)
             when mobile? $ render-control!
             start-control-loop! 8 on-control-event
             println "|App Started"
@@ -543,9 +544,7 @@
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! ()
             if (js-nullish? build-errors)
-              do (clear-phlox-caches!) (remove-watch! *store :change)
-                add-watch! *store :change $ fn (store prev) (render-app!)
-                render-app!
+              do (clear-phlox-caches!) (render-app!)
                 when mobile? $ replace-control-loop! 8 on-control-event
                 let
                     hud-ok! $ js-cast hud! $ Fn String String (-> Unit)
